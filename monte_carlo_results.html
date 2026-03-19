@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>March Madness Monte Carlo Simulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+            margin-top: 10px;
+        }
+        
+        .methodology {
+            background: #f8f9fa;
+            padding: 30px 40px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .methodology h2 {
+            color: #1e3c72;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        .methodology p {
+            color: #555;
+            line-height: 1.8;
+            margin-bottom: 10px;
+        }
+        
+        .methodology ul {
+            margin-left: 20px;
+            color: #555;
+            line-height: 1.8;
+        }
+        
+        .controls {
+            padding: 20px 40px;
+            background: white;
+            border-bottom: 2px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .search-box {
+            flex: 1;
+            max-width: 400px;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .table-container {
+            padding: 40px;
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        
+        thead {
+            background: #1e3c72;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        th {
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s;
+        }
+        
+        th:hover {
+            background: #2a5298;
+        }
+        
+        th::after {
+            content: ' ⇅';
+            opacity: 0.5;
+            font-size: 0.8em;
+        }
+        
+        tbody tr {
+            border-bottom: 1px solid #e0e0e0;
+            transition: background 0.2s;
+        }
+        
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        td {
+            padding: 12px;
+        }
+        
+        .team-name {
+            font-weight: 600;
+            color: #1e3c72;
+        }
+        
+        /* Seed color coding */
+        .seed-1 { background: rgba(255, 215, 0, 0.1); }
+        .seed-2 { background: rgba(192, 192, 192, 0.1); }
+        .seed-3 { background: rgba(205, 127, 50, 0.1); }
+        .seed-4 { background: rgba(100, 149, 237, 0.1); }
+        .seed-5 { background: rgba(144, 238, 144, 0.1); }
+        .seed-6 { background: rgba(255, 182, 193, 0.1); }
+        
+        .prob-cell {
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        /* Probability highlighting */
+        .prob-high { color: #10b981; font-weight: 600; }
+        .prob-med { color: #f59e0b; }
+        .prob-low { color: #6b7280; }
+        
+        footer {
+            padding: 30px 40px;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .table-container {
+                padding: 20px;
+            }
+            
+            table {
+                font-size: 12px;
+            }
+            
+            th, td {
+                padding: 8px 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏀 March Madness Monte Carlo Simulation</h1>
+            <div class="subtitle">
+                Based on 10,000 simulated tournaments<br>
+                Uses Warren Nolan Off and Def Ratinngs
+            </div>
+        </header>
+        
+        <div class="methodology">
+            <h2>Methodology</h2>
+            <p>
+                This simulation uses Monte Carlo methods to model tournament outcomes by:
+            </p>
+            <ul>
+                <li><strong>Running 10,000 random tournaments:</strong> Each simulation plays through the entire bracket using win probabilities derived from team efficiency ratings</li>
+                <li><strong>Aggregating results:</strong> Final probabilities represent how often each team reached each round across all simulations</li>
+            </ul>
+        </div>
+        
+        <div class="controls">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="🔍 Search for team..." autocomplete="off">
+            </div>
+            <span id="resultCount" style="color: #666;"></span>
+        </div>
+        
+        <div class="table-container">
+            <table id="resultsTable">
+                <thead>
+                    <tr>
+                        <th onclick="sortTable(0)">Team</th>
+                        <th onclick="sortTable(1)">Round of 32</th>
+                        <th onclick="sortTable(2)">Sweet 16</th>
+                        <th onclick="sortTable(3)">Elite 8</th>
+                        <th onclick="sortTable(4)">Final 4</th>
+                        <th onclick="sortTable(5)">Championship</th>
+                        <th onclick="sortTable(6)">Champion</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr class="seed-1">
+                        <td class="team-name">(1) Connecticut</td>
+                        <td class="prob-cell prob-high">99.0%</td>
+                        <td class="prob-cell prob-high">98.7%</td>
+                        <td class="prob-cell prob-high">96.1%</td>
+                        <td class="prob-cell prob-high">93.7%</td>
+                        <td class="prob-cell prob-high">66.4%</td>
+                        <td class="prob-cell prob-high">44.9%</td>
+                    </tr>
+                    <tr class="seed-1">
+                        <td class="team-name">(1) Texas</td>
+                        <td class="prob-cell prob-high">99.1%</td>
+                        <td class="prob-cell prob-high">98.5%</td>
+                        <td class="prob-cell prob-high">93.9%</td>
+                        <td class="prob-cell prob-high">82.0%</td>
+                        <td class="prob-cell prob-high">45.3%</td>
+                        <td class="prob-cell prob-med">18.6%</td>
+                    </tr>
+                    <tr class="seed-1">
+                        <td class="team-name">(1) South Carolina</td>
+                        <td class="prob-cell prob-high">99.0%</td>
+                        <td class="prob-cell prob-high">98.0%</td>
+                        <td class="prob-cell prob-high">93.1%</td>
+                        <td class="prob-cell prob-high">86.1%</td>
+                        <td class="prob-cell prob-high">32.0%</td>
+                        <td class="prob-cell prob-med">16.4%</td>
+                    </tr>
+                    <tr class="seed-1">
+                        <td class="team-name">(1) UCLA</td>
+                        <td class="prob-cell prob-high">98.9%</td>
+                        <td class="prob-cell prob-high">98.2%</td>
+                        <td class="prob-cell prob-high">91.4%</td>
+                        <td class="prob-cell prob-high">53.9%</td>
+                        <td class="prob-cell prob-high">30.3%</td>
+                        <td class="prob-cell prob-med">12.5%</td>
+                    </tr>
+                    <tr class="seed-2">
+                        <td class="team-name">(2) LSU</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">99.2%</td>
+                        <td class="prob-cell prob-high">94.0%</td>
+                        <td class="prob-cell prob-high">44.7%</td>
+                        <td class="prob-cell prob-high">21.3%</td>
+                        <td class="prob-cell prob-med">7.2%</td>
+                    </tr>
+                    <tr class="seed-2">
+                        <td class="team-name">(2) Michigan</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">93.6%</td>
+                        <td class="prob-cell prob-high">64.4%</td>
+                        <td class="prob-cell prob-med">13.0%</td>
+                        <td class="prob-cell prob-low">2.5%</td>
+                        <td class="prob-cell prob-low">0.2%</td>
+                    </tr>
+                    <tr class="seed-3">
+                        <td class="team-name">(3) TCU</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">81.8%</td>
+                        <td class="prob-cell prob-high">57.5%</td>
+                        <td class="prob-cell prob-med">7.9%</td>
+                        <td class="prob-cell prob-low">0.7%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                    </tr>
+                    <tr class="seed-5">
+                        <td class="team-name">(5) Maryland</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">54.5%</td>
+                        <td class="prob-cell prob-low">2.2%</td>
+                        <td class="prob-cell prob-low">1.1%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                    </tr>
+                    <tr class="seed-4">
+                        <td class="team-name">(4) North Carolina</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">45.5%</td>
+                        <td class="prob-cell prob-low">1.6%</td>
+                        <td class="prob-cell prob-low">0.7%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                    </tr>
+                    <tr class="seed-2">
+                        <td class="team-name">(2) Vanderbilt</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">85.6%</td>
+                        <td class="prob-cell prob-high">53.2%</td>
+                        <td class="prob-cell prob-low">2.8%</td>
+                        <td class="prob-cell prob-low">0.3%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                    </tr>
+                    <tr class="seed-4">
+                        <td class="team-name">(4) Minnesota</td>
+                        <td class="prob-cell prob-high">99.7%</td>
+                        <td class="prob-cell prob-high">65.6%</td>
+                        <td class="prob-cell prob-med">6.7%</td>
+                        <td class="prob-cell prob-low">0.8%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                    </tr>
+                    <tr class="seed-5">
+                        <td class="team-name">(5) Michigan State</td>
+                        <td class="prob-cell prob-high">99.8%</td>
+                        <td class="prob-cell prob-high">50.0%</td>
+                        <td class="prob-cell prob-low">3.4%</td>
+                        <td class="prob-cell prob-low">1.7%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                    </tr>
+                    <tr class="seed-3">
+                        <td class="team-name">(3) Louisville</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">84.7%</td>
+                        <td class="prob-cell prob-high">32.7%</td>
+                        <td class="prob-cell prob-low">3.1%</td>
+                        <td class="prob-cell prob-low">0.3%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(8) Iowa State</td>
+                        <td class="prob-cell prob-high">59.3%</td>
+                        <td class="prob-cell prob-low">0.8%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="seed-6">
+                        <td class="team-name">(6) Notre Dame</td>
+                        <td class="prob-cell prob-high">88.1%</td>
+                        <td class="prob-cell prob-high">36.0%</td>
+                        <td class="prob-cell prob-med">13.7%</td>
+                        <td class="prob-cell prob-low">0.3%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="seed-3">
+                        <td class="team-name">(3) Ohio State</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">63.1%</td>
+                        <td class="prob-cell prob-high">29.1%</td>
+                        <td class="prob-cell prob-low">1.3%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(10) Colorado</td>
+                        <td class="prob-cell prob-high">25.9%</td>
+                        <td class="prob-cell prob-low">1.4%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(8) Oklahoma State</td>
+                        <td class="prob-cell prob-high">73.2%</td>
+                        <td class="prob-cell prob-low">1.4%</td>
+                        <td class="prob-cell prob-low">0.4%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="seed-5">
+                        <td class="team-name">(5) Ole Miss</td>
+                        <td class="prob-cell prob-high">97.5%</td>
+                        <td class="prob-cell prob-high">34.3%</td>
+                        <td class="prob-cell prob-low">1.5%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="seed-6">
+                        <td class="team-name">(6) Baylor</td>
+                        <td class="prob-cell prob-high">48.6%</td>
+                        <td class="prob-cell prob-med">11.1%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="seed-3">
+                        <td class="team-name">(3) Duke</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">76.7%</td>
+                        <td class="prob-cell prob-med">5.6%</td>
+                        <td class="prob-cell prob-low">0.5%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(7) Texas Tech</td>
+                        <td class="prob-cell prob-high">64.7%</td>
+                        <td class="prob-cell prob-low">0.7%</td>
+                        <td class="prob-cell prob-low">0.2%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(9) USC</td>
+                        <td class="prob-cell prob-high">57.2%</td>
+                        <td class="prob-cell prob-low">1.2%</td>
+                        <td class="prob-cell prob-low">0.2%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="seed-4">
+                        <td class="team-name">(4) Oklahoma</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">50.0%</td>
+                        <td class="prob-cell prob-low">3.2%</td>
+                        <td class="prob-cell prob-low">1.8%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(11) South Dakota State</td>
+                        <td class="prob-cell prob-high">36.8%</td>
+                        <td class="prob-cell prob-low">4.1%</td>
+                        <td class="prob-cell prob-low">1.1%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(10) Virginia</td>
+                        <td class="prob-cell prob-high">38.7%</td>
+                        <td class="prob-cell prob-med">8.6%</td>
+                        <td class="prob-cell prob-low">1.5%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="seed-2">
+                        <td class="team-name">(2) Iowa</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">72.0%</td>
+                        <td class="prob-cell prob-high">29.2%</td>
+                        <td class="prob-cell prob-low">1.8%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(9) Virginia Tech</td>
+                        <td class="prob-cell prob-high">42.9%</td>
+                        <td class="prob-cell prob-low">0.6%</td>
+                        <td class="prob-cell prob-low">0.2%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="seed-5">
+                        <td class="team-name">(5) Kentucky</td>
+                        <td class="prob-cell prob-high">92.0%</td>
+                        <td class="prob-cell prob-high">46.7%</td>
+                        <td class="prob-cell prob-low">2.8%</td>
+                        <td class="prob-cell prob-low">0.9%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="seed-4">
+                        <td class="team-name">(4) West Virginia</td>
+                        <td class="prob-cell prob-high">99.9%</td>
+                        <td class="prob-cell prob-high">52.6%</td>
+                        <td class="prob-cell prob-low">2.9%</td>
+                        <td class="prob-cell prob-low">1.0%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="seed-6">
+                        <td class="team-name">(6) Alabama</td>
+                        <td class="prob-cell prob-high">73.3%</td>
+                        <td class="prob-cell prob-med">14.0%</td>
+                        <td class="prob-cell prob-low">1.5%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(10) Tennessee</td>
+                        <td class="prob-cell prob-high">49.8%</td>
+                        <td class="prob-cell prob-low">3.0%</td>
+                        <td class="prob-cell prob-low">0.7%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(11) Fairfield</td>
+                        <td class="prob-cell prob-med">11.9%</td>
+                        <td class="prob-cell prob-low">0.9%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(7) Illinois</td>
+                        <td class="prob-cell prob-high">74.1%</td>
+                        <td class="prob-cell prob-med">12.9%</td>
+                        <td class="prob-cell prob-low">3.8%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(11) Nebraska</td>
+                        <td class="prob-cell prob-high">51.4%</td>
+                        <td class="prob-cell prob-med">12.2%</td>
+                        <td class="prob-cell prob-low">0.2%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="seed-6">
+                        <td class="team-name">(6) Washington</td>
+                        <td class="prob-cell prob-high">63.2%</td>
+                        <td class="prob-cell prob-med">14.1%</td>
+                        <td class="prob-cell prob-med">6.0%</td>
+                        <td class="prob-cell prob-low">0.4%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(7) Georgia</td>
+                        <td class="prob-cell prob-high">61.3%</td>
+                        <td class="prob-cell prob-med">19.4%</td>
+                        <td class="prob-cell prob-low">4.8%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(8) Oregon</td>
+                        <td class="prob-cell prob-high">57.1%</td>
+                        <td class="prob-cell prob-low">0.9%</td>
+                        <td class="prob-cell prob-low">0.2%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(7) North Carolina State</td>
+                        <td class="prob-cell prob-high">50.2%</td>
+                        <td class="prob-cell prob-low">3.4%</td>
+                        <td class="prob-cell prob-low">0.7%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(8) Clemson</td>
+                        <td class="prob-cell prob-high">42.8%</td>
+                        <td class="prob-cell prob-low">0.8%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(9) Princeton</td>
+                        <td class="prob-cell prob-high">26.8%</td>
+                        <td class="prob-cell prob-low">0.4%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(11) Rhode Island</td>
+                        <td class="prob-cell prob-high">26.7%</td>
+                        <td class="prob-cell prob-low">1.3%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(9) Syracuse</td>
+                        <td class="prob-cell prob-high">40.7%</td>
+                        <td class="prob-cell prob-low">0.4%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(12) Colorado State</td>
+                        <td class="prob-cell prob-low">0.2%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(12) James Madison</td>
+                        <td class="prob-cell prob-med">8.0%</td>
+                        <td class="prob-cell prob-low">0.7%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(10) Villanova</td>
+                        <td class="prob-cell prob-high">35.3%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(16) Missouri State</td>
+                        <td class="prob-cell prob-low">0.9%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(16) Southern</td>
+                        <td class="prob-cell prob-low">1.0%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(14) Charleston</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(16) UTSA</td>
+                        <td class="prob-cell prob-low">1.0%</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(15) Jacksonville</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(14) UC San Diego</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(16) California Baptist</td>
+                        <td class="prob-cell prob-low">1.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(12) Gonzaga</td>
+                        <td class="prob-cell prob-low">2.5%</td>
+                        <td class="prob-cell prob-low"><0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(13) Green Bay</td>
+                        <td class="prob-cell prob-low">0.3%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(14) Howard</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(14) Vermont</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(15) Fairleigh Dickinson</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(15) High Point</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(13) Miami (OH)</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(15) Holy Cross</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(12) Murray State</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(13) Idaho</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                    <tr class="">
+                        <td class="team-name">(13) Western Illinois</td>
+                        <td class="prob-cell prob-low">0.1%</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                        <td class="prob-cell prob-low">—</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <footer>
+            <p>Generated on 2026-03-19 02:11 PM</p>
+            <p style="margin-top: 10px;">
+                Model uses Warren Nolan's ratings using Monte Carlo simulation.<br>
+            </p>
+        </footer>
+    </div>
+    
+    <script>
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        const tableBody = document.getElementById('tableBody');
+        const resultCount = document.getElementById('resultCount');
+        const allRows = Array.from(tableBody.getElementsByTagName('tr'));
+        
+        function updateResultCount() {
+            const visibleRows = allRows.filter(row => !row.classList.contains('hidden')).length;
+            resultCount.textContent = `Showing ${visibleRows} of ${allRows.length} teams`;
+        }
+        
+        searchInput.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            
+            allRows.forEach(row => {
+                const teamName = row.cells[0].textContent.toLowerCase();
+                if (teamName.includes(searchTerm)) {
+                    row.classList.remove('hidden');
+                } else {
+                    row.classList.add('hidden');
+                }
+            });
+            
+            updateResultCount();
+        });
+        
+        // Table sorting
+        let sortDirection = 1;
+        let lastSortColumn = -1;
+        
+        function sortTable(columnIndex) {
+            const table = document.getElementById('resultsTable');
+            const tbody = table.getElementsByTagName('tbody')[0];
+            const rows = Array.from(tbody.getElementsByTagName('tr'));
+            
+            // Toggle sort direction if clicking same column
+            if (columnIndex === lastSortColumn) {
+                sortDirection *= -1;
+            } else {
+                sortDirection = 1;
+                lastSortColumn = columnIndex;
+            }
+            
+            rows.sort((a, b) => {
+                let aValue = a.cells[columnIndex].textContent;
+                let bValue = b.cells[columnIndex].textContent;
+                
+                // Handle percentage values
+                if (columnIndex > 0) {
+                    aValue = aValue === '—' || aValue === '<0.1%' ? 0 : parseFloat(aValue);
+                    bValue = bValue === '—' || bValue === '<0.1%' ? 0 : parseFloat(bValue);
+                    return (aValue - bValue) * sortDirection;
+                }
+                
+                // String comparison for team names
+                return aValue.localeCompare(bValue) * sortDirection;
+            });
+            
+            // Re-append rows in sorted order
+            rows.forEach(row => tbody.appendChild(row));
+        }
+        
+        // Initialize result count
+        updateResultCount();
+    </script>
+</body>
+</html>
